@@ -1,0 +1,52 @@
+// `load_json` with files. `aic test` does not let a test read the files of the computer.
+import config;
+import std.env;
+import std.fs;
+import std.io;
+import std.map;
+import std.option;
+import std.path;
+import std.result;
+
+fn error_of(path: String) -> Option[ConfigError] effects { fs } capabilities { fs } {
+    match load_json(path) {
+        Ok(_) => None,
+        Err(error) => Some(error),
+    }
+}
+
+/// The first check that fails, or 0. `folder` is an empty folder.
+fn check(folder: String) -> Int effects { fs } capabilities { fs } {
+    let good = join(folder, "good.json");
+    let cut = join(folder, "cut.json");
+    if write_text(good, "{\"host\": \"localhost\"}\n").is_err() || write_text(cut, "{").is_err() {
+        return 1;
+    };
+    let Ok(settings) = load_json(good) else {
+        return 2
+    };
+    if map.size(settings) != 1 || get_or_default(settings, "host", "-") != "localhost" {
+        return 3;
+    };
+    if error_of(cut) != Some(ConfigError::InvalidJson) {
+        return 4;
+    };
+    if error_of(join(folder, "missing.json")) != Some(ConfigError::FileNotFound) {
+        return 5;
+    };
+    if error_of("") != Some(ConfigError::InvalidInput) {
+        return 6;
+    };
+    if error_of(folder) != Some(ConfigError::Io) {
+        return 7;
+    };
+    0
+}
+
+fn main() -> Int effects { env, fs, io } capabilities { env, fs, io } {
+    let failed = check(arg_at(1).unwrap_or(""));
+    if failed != 0 {
+        println_str(f"check {failed} failed");
+    };
+    failed
+}

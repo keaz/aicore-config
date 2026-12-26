@@ -1,0 +1,74 @@
+import config;
+import std.env;
+import std.io;
+import std.map;
+import std.testing;
+import std.vec;
+
+#[test]
+fn an_object_of_texts_is_a_map() -> () {
+    let Ok(settings) = from_json(
+        "{\"host\": \"localhost\", \"port\": \"80\", \"name\": \"\"}",
+    ) else {
+        panic("no configuration")
+    };
+    assert_eq(map.size(settings), 3);
+    assert_eq(get_or_default(settings, "host", "-"), "localhost");
+    assert_eq(get_or_default(settings, "port", "-"), "80");
+    assert_eq(get_or_default(settings, "name", "-"), "");
+    let Ok(none) = from_json("{}") else {
+        panic("no configuration")
+    };
+    assert_eq(map.size(none), 0);
+}
+
+#[test]
+fn each_problem_of_a_text_has_its_error() -> () {
+    for pair in [
+        ("{\"port\": 80}", ConfigError::InvalidValue),
+        ("{\"port\": null}", ConfigError::InvalidValue),
+        ("{\"host\": \"a\", \"server\": {\"port\": \"80\"}}", ConfigError::InvalidValue),
+        ("[]", ConfigError::InvalidValue),
+        ("\"text\"", ConfigError::InvalidValue),
+        ("{\"host\": \"a\", \"host\": \"b\"}", ConfigError::InvalidInput),
+        ("{\"host\": ", ConfigError::InvalidJson),
+        ("", ConfigError::InvalidJson),
+    ] {
+        let (text, expected) = pair;
+        match from_json(text) {
+            Ok(_) => fail(text),
+            Err(found) => assert(found == expected),
+        };
+    };
+}
+
+#[test]
+fn the_environment_gives_the_names_without_the_prefix() -> () effects { env } capabilities { env } {
+    for pair in [
+        ("CFGTEST_PORT", "80"),
+        ("CFGTEST_URL", "a=b"),
+        ("CFGTEST_EMPTY", ""),
+        ("CFGTEST_", "alone"),
+        ("cfgtest_PORT", "1"),
+        ("OTHER_CFGTEST_PORT", "2"),
+    ] {
+        let (name, value) = pair;
+        let Ok(_) = env.set(name, value) else {
+            panic(name)
+        };
+    };
+    let settings = load_env_prefix("CFGTEST_");
+    assert_eq(map.size(settings), 3);
+    assert_eq(get_or_default(settings, "PORT", "-"), "80");
+    assert_eq(get_or_default(settings, "URL", "-"), "a=b");
+    assert_eq(get_or_default(settings, "EMPTY", "-"), "");
+    assert_eq(map.size(load_env_prefix("CFGTEST_NOTHING_")), 0);
+}
+
+#[test]
+fn a_missing_name_is_an_error_or_the_fallback() -> () {
+    let settings = map.insert(map.new_map(), "port", "80");
+    assert(require(settings, "port") == Ok("80"));
+    assert(require(settings, "PORT") == Err(MissingKey));
+    assert_eq(get_or_default(settings, "PORT", "30"), "30");
+}

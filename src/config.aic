@@ -1,0 +1,88 @@
+/// Settings of a program, from a JSON file or from the environment, as texts with names.
+module config;
+
+import std.env;
+import std.fs;
+import std.json;
+import std.map;
+import std.option;
+import std.result;
+import std.string;
+import std.vec;
+
+/// Why there is no configuration, or no value.
+#[derive(Eq, Debug)]
+pub enum ConfigError {
+    FileNotFound,
+    PermissionDenied,
+    /// The path is not valid, or a name is there twice.
+    InvalidInput,
+    Io,
+    /// The text is not JSON.
+    InvalidJson,
+    /// The JSON is not an object whose values are all texts.
+    InvalidValue,
+    MissingKey,
+}
+
+fn of_fs(err: FsError) -> ConfigError {
+    match err {
+        NotFound => FileNotFound,
+        PermissionDenied => PermissionDenied,
+        InvalidInput => InvalidInput,
+        _ => Io,
+    }
+}
+
+fn of_json(err: JsonError) -> ConfigError {
+    match err {
+        InvalidJson => InvalidJson,
+        InvalidInput => InvalidInput,
+        Internal => Io,
+        _ => InvalidValue,
+    }
+}
+
+/// Reads a file with one JSON object. Each of its values has to be a text.
+pub fn load_json(path: String) -> Result[Map[String, String], ConfigError]
+    effects { fs }
+    capabilities { fs }
+{
+    from_json(read_text(path).map_err(of_fs)?)
+}
+
+/// The same for a text that the program has already, such as one of `Dir.read_text`.
+pub fn from_json(text: String) -> Result[Map[String, String], ConfigError] {
+    let object = parse(text).map_err(of_json)?;
+    let keys = object_keys(object).map_err(of_json)?;
+    let values = object_values(object).map_err(of_json)?;
+    let mut config: Map[String, String] = map.new_map();
+    for entry in keys.enumerate() {
+        let value = decode_string(values[entry.index]).map_err(of_json)?;
+        config = map.insert(config, entry.value, value);
+    };
+    Ok(config)
+}
+
+/// The variables of the environment whose names begin with `prefix`, without it. A
+/// variable whose name is only `prefix` is not in the result.
+pub fn load_env_prefix(prefix: String) -> Map[String, String] effects { env } capabilities { env } {
+    let mut config: Map[String, String] = map.new_map();
+    for entry in all_vars() {
+        if string.starts_with(entry.key, prefix) && entry.key != prefix {
+            let name = substring(entry.key, len(prefix), len(entry.key));
+            config = map.insert(config, name, entry.value);
+        };
+    };
+    config
+}
+
+/// The value with this name, or `fallback`.
+pub fn get_or_default(config: Map[String, String], key: String, fallback: String) -> String {
+    map.get(config, key).unwrap_or(fallback)
+}
+
+/// The value with this name, or `MissingKey`.
+pub fn require(config: Map[String, String], key: String) -> Result[String, ConfigError] {
+    map.get(config, key).ok_or(MissingKey)
+}

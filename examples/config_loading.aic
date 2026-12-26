@@ -1,0 +1,32 @@
+// A configuration from a file. Variables of the environment that begin with `APP_` go before it.
+import config;
+import std.env;
+import std.io;
+import std.map;
+import std.traits;
+
+fn start() -> Result[String, ConfigError] effects { env, fs } capabilities { env, fs } {
+    let mut settings = load_json("examples/settings.json")?;
+    for entry in load_env_prefix("APP_") {
+        settings = map.insert(settings, entry.key, entry.value);
+    };
+    let host = require(settings, "HOST")?;
+    let port = require(settings, "PORT")?;
+    let timeout = get_or_default(settings, "TIMEOUT_MS", "3000");
+    Ok(f"{host}:{port}, {timeout} ms")
+}
+
+fn main() -> Int effects { env, fs, io } capabilities { env, fs, io } {
+    // As `APP_PORT=9000` before the start of the program.
+    let _ = env.set("APP_PORT", "9000");
+    match start() {
+        Ok(text) => {
+            println_str(text);
+            0
+        },
+        Err(error) => {
+            eprint_str(f"no configuration: {error.debug()}\n");
+            1
+        },
+    }
+}
