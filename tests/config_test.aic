@@ -66,6 +66,20 @@ fn the_environment_gives_the_names_without_the_prefix() -> () effects { env } ca
 }
 
 #[test]
+fn a_prefix_can_have_letters_of_every_language() -> () effects { env } capabilities { env } {
+    // `ö` and `ß` have two bytes, and `値` has three.
+    for prefix in ["GRÖßE_", "値_"] {
+        assert(env.set(f"{prefix}HOST", "localhost").is_ok());
+        assert(env.set(f"{prefix}größe", "7").is_ok());
+        assert(env.set(prefix, "no name").is_ok());
+        let settings = load_env_prefix(prefix);
+        assert_eq(map.size(settings), 2);
+        assert_eq(get_or_default(settings, "HOST", ""), "localhost");
+        assert_eq(get_or_default(settings, "größe", ""), "7");
+    };
+}
+
+#[test]
 fn a_missing_name_is_an_error_or_the_fallback() -> () {
     let settings = map.insert(map.new_map(), "port", "80");
     assert(require(settings, "port") == Ok("80"));

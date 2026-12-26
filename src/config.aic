@@ -70,7 +70,7 @@ pub fn load_env_prefix(prefix: String) -> Map[String, String] effects { env } ca
     let mut config: Map[String, String] = map.new_map();
     for entry in all_vars() {
         if string.starts_with(entry.key, prefix) && entry.key != prefix {
-            let name = substring(entry.key, len(prefix), len(entry.key));
+            let name = substring(entry.key, char_count(prefix), char_count(entry.key));
             config = map.insert(config, name, entry.value);
         };
     };
