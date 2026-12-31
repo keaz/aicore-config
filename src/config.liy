@@ -37,7 +37,7 @@ fn of_fs(err: FsError) -> ConfigError {
 fn of_json(err: JsonError) -> ConfigError {
     match err {
         InvalidJson => InvalidJson,
-        InvalidInput => InvalidInput,
+        InvalidInput(_) => InvalidInput,
         Internal => Io,
         _ => InvalidValue,
     }

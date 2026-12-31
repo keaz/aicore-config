@@ -1,13 +1,13 @@
-# Configuration for AICore
+# Configuration for Liyana
 
-Reads the settings of a program from a JSON file or from the environment. This is a package for the programming language [AICore](https://github.com/keaz/aicore).
+Reads the settings of a program from a JSON file or from the environment. This is a package for the programming language [Liyana](https://github.com/keaz/aicore).
 
 ```toml
 [dependencies]
 config = { git = "https://github.com/keaz/aicore-config", tag = "v0.1.0" }
 ```
 
-```aic
+```liyana
 import config;
 import std.env;
 import std.fs;
@@ -29,7 +29,7 @@ fn main() -> Int effects { env, fs, io } capabilities { env, fs, io } {
 }
 ```
 
-Here the variable `APP_PORT` of the environment goes before `PORT` in the file. [examples/config_loading.aic](examples/config_loading.aic) is a program with a file.
+Here the variable `APP_PORT` of the environment goes before `PORT` in the file. [examples/config_loading.liy](examples/config_loading.liy) is a program with a file.
 
 ## Functions
 
@@ -58,9 +58,9 @@ For a file with numbers, lists and objects, a struct of the program with `#[deri
 
 ## Work on the package
 
-`./ci.sh` checks the format, the types, the tests, the examples and the memory. `AIC=<path> ./ci.sh` uses another compiler.
+`./ci.sh` checks the format, the types, the tests, the examples and the memory. `LIYANA=<path> ./ci.sh` uses another compiler.
 
-- The package is written in AICore. It has no intrinsic function and no C code.
+- The package is written in Liyana. It has no intrinsic function and no C code.
 - When it needs something that only the compiler or `std` can give, the general feature gets an issue in the compiler repository.
 
 ## License

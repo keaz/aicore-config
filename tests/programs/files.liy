@@ -1,4 +1,4 @@
-// `load_json` with files. `aic test` does not let a test read the files of the computer.
+// `load_json` with files. `liyana test` does not let a test read the files of the computer.
 import config;
 import std.env;
 import std.fs;
